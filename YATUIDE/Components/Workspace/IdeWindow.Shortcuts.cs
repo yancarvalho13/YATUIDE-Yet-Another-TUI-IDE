@@ -1,6 +1,7 @@
 using Terminal.Gui.Drivers;
 using Terminal.Gui.Input;
 using YATUIDE.Components.Commands;
+using YATUIDE.Components.Themes;
 
 namespace YATUIDE.Components.Workspace;
 
@@ -95,7 +96,27 @@ internal sealed partial class IdeWindow
         using var dialog = new CommandPalette(
             ("Show Explorer", () => ToggleSidebar(SidebarContent.Explorer)),
             ("Show Git Diff", () => ToggleSidebar(SidebarContent.GitDiff)),
-            ("New Terminal", OpenNewTerminal));
+            ("New Terminal", OpenNewTerminal),
+            ("Theme", ShowThemes));
+        RunPalette(dialog);
+    }
+
+    private void ShowThemes()
+    {
+        var options = themes.Available.Select(theme => (theme.Name, (Action)(() => SelectTheme(theme)))).ToArray();
+
+        using var dialog = new CommandPalette(options) { Title = $"Temas (ativo: {themes.Active.Name})" };
+        RunPalette(dialog);
+    }
+
+    private void SelectTheme(ITheme theme)
+    {
+        if (themes.Select(theme))
+            SetNeedsDraw();
+    }
+
+    private void RunPalette(CommandPalette dialog)
+    {
         palette = dialog;
         try
         {

@@ -1,4 +1,5 @@
 using Terminal.Gui.App;
+using YATUIDE.Components.Themes;
 using YATUIDE.Components.Workspace;
 
 string mode = args.Length == 0 ? "shell" : args[0];
@@ -19,7 +20,8 @@ try
     using IApplication app = Application.Create();
     app.Init();
 
-    using var window = new IdeWindow(app);
+    var themes = new ThemeSelection(app.Driver?.Force16Colors == true);
+    using var window = new IdeWindow(app, themes);
     window.OpenInitialTerminal(mode);
     object? timer = app.AddTimeout(TimeSpan.FromMilliseconds(16), window.Update);
 

@@ -1,25 +1,28 @@
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
+using YATUIDE.Components.Themes;
 
 namespace YATUIDE.Components.Terminal;
 
 internal sealed class TerminalTabs : Tabs
 {
+    private readonly ThemeSelection themes;
     public const int MaximumTabs = 9;
 
     public int Count => TabCollection.Count();
     public TerminalView ActiveTerminal => (TerminalView)(Value ?? TabCollection.First());
     public int ExitCode { get; private set; }
 
-    public TerminalTabs()
+    public TerminalTabs(ThemeSelection themes)
     {
+        this.themes = themes;
         Width = Dim.Fill();
         Height = Dim.Fill();
     }
 
     public void Open(string mode, string directory, int columns, int rows)
     {
-        var terminal = TerminalView.Start(mode, directory, columns, rows);
+        var terminal = TerminalView.Start(mode, directory, columns, rows, themes);
         terminal.Title = $"{Count + 1} {mode}";
         Add(terminal);
         Value = terminal;

@@ -127,7 +127,7 @@ internal sealed partial class TerminalView : View
         if (attributes.IsUnderline()) style |= TextStyle.Underline;
         if (attributes.IsStrikethrough()) style |= TextStyle.Strikethrough;
 
-        SetAttribute(new GuiAttribute(ToGuiColor(foreground), ToGuiColor(background), style));
+        SetAttribute(themes.Active.TerminalText(new GuiAttribute(ToGuiColor(foreground), ToGuiColor(background), style)));
         string content = cell.Content;
         AddStr(column, row, attributes.IsInvisible() || string.IsNullOrEmpty(content) ? new string(' ', cell.Width) : content);
     }

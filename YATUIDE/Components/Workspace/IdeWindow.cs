@@ -5,22 +5,26 @@ using YATUIDE.Backend.Git;
 using YATUIDE.Components.Commands.GitDiff;
 using YATUIDE.Components.Terminal;
 using YATUIDE.Components.Editor;
+using YATUIDE.Components.Themes;
 
 namespace YATUIDE.Components.Workspace;
 
 internal sealed partial class IdeWindow : Window
 {
     private readonly IApplication app;
-    private readonly TerminalTabs panel = new();
+    private readonly ThemeSelection themes;
+    private readonly TerminalTabs panel;
     private readonly SidebarView sidebar;
     private readonly EditorView editor = new() { Width = Dim.Fill(), Height = Dim.Fill() };
     private readonly GitPreviewView preview = new() { Width = Dim.Fill(), Height = Dim.Fill() };
     private TerminalView? displayedTerminal;
     private long nextDirectoryRead;
 
-    public IdeWindow(IApplication app)
+    public IdeWindow(IApplication app, ThemeSelection themes)
     {
         this.app = app;
+        this.themes = themes;
+        panel = new TerminalTabs(themes);
         sidebar = new SidebarView(OpenGitFile, OpenEditor);
         editor.Closed += RestoreTerminal;
         editor.OpenFailed += ShowOpenError;
