@@ -31,7 +31,13 @@ internal sealed partial class IdeWindow : Window
     public bool Update()
     {
         sidebar.RestoreResponsiveLayout();
-        panel.UpdateTerminals();
+        panel.UpdateTerminals(keepLast: editor.Visible || preview.Visible || palette is not null || editorDialogOpen);
+        if (panel.Count == 0)
+        {
+            app.RequestStop(this);
+            return false;
+        }
+
         preview.UpdatePreview();
         editor.UpdateEditor();
 

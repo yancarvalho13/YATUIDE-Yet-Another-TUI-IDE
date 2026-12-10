@@ -59,11 +59,11 @@ internal sealed class PtySession : IDisposable
     {
         get
         {
-            if (!output.Reader.Completion.IsCompleted)
-                return false;
+            if (output.Reader.Completion.IsCompleted)
+                output.Reader.Completion.GetAwaiter().GetResult();
 
-            output.Reader.Completion.GetAwaiter().GetResult();
-            return true;
+            // ConPTY may keep the output stream open after the shell process exits.
+            return connection.WaitForExit(0);
         }
     }
 

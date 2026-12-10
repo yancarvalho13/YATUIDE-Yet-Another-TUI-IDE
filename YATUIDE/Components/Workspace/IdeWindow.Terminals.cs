@@ -7,7 +7,7 @@ namespace YATUIDE.Components.Workspace;
 
 internal sealed partial class IdeWindow
 {
-    public int ExitCode => panel.InitialExitCode;
+    public int ExitCode => panel.ExitCode;
 
     public void OpenInitialTerminal(string mode)
     {

@@ -7,6 +7,16 @@ internal sealed partial class EditorView
 {
     private bool IsCSharp => string.Equals(Path.GetExtension(FilePath), ".cs", StringComparison.OrdinalIgnoreCase);
 
+    public void Open(string path)
+    {
+        FilePath = path;
+        buffer.ReadOnly = true;
+        Visible = true;
+        loading = Task.Run(() => EditableFile.Read(path));
+        ShowMessage("Carregando…");
+        FocusBuffer();
+    }
+
     private void UpdateFileOperations()
     {
         if (loading is { IsCompleted: true } read)

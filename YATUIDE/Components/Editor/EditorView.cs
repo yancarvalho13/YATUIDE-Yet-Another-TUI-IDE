@@ -9,8 +9,9 @@ namespace YATUIDE.Components.Editor;
 internal sealed partial class EditorView : FrameView
 {
     private readonly EditorBuffer buffer = new() { Width = Dim.Fill(), Height = Dim.Fill(1) };
-    private readonly TextField command = new() { X = 1, Y = Pos.AnchorEnd(1), Width = Dim.Fill(), Visible = false };
-    private readonly Label status = new() { Y = Pos.AnchorEnd(1), Width = Dim.Fill(), Height = 1 };
+    private readonly TextField command = new() { X = 1, Y = Pos.AnchorEnd(1), Visible = false };
+    private readonly Label status = new() { Y = Pos.AnchorEnd(1), Height = 1 };
+    private readonly EditorCursorPosition cursorPosition = new();
     private readonly EditorHighlighting highlighting;
     private EditableFile? file;
     private string contents = "";
@@ -28,22 +29,15 @@ internal sealed partial class EditorView : FrameView
     {
         Visible = false;
         highlighting = new(buffer);
+        command.Width = Dim.Fill(cursorPosition);
+        status.Width = Dim.Fill(cursorPosition);
+        buffer.UnwrappedCursorPositionChanged += (_, point) => cursorPosition.Show(point);
         buffer.CommandRequested = OpenCommand;
         buffer.ModeChanged += () => ShowMessage("");
         buffer.ContentsChanged += (_, _) => BufferChanged();
         buffer.HasFocusChanged += (_, _) => buffer.ResetChord();
         command.KeyDown += CommandKeyDown;
-        Add(buffer, status, command);
-    }
-
-    public void Open(string path)
-    {
-        FilePath = path;
-        buffer.ReadOnly = true;
-        Visible = true;
-        loading = Task.Run(() => EditableFile.Read(path));
-        ShowMessage("Carregando…");
-        FocusBuffer();
+        Add(buffer, cursorPosition, status, command);
     }
 
     public void FocusBuffer()
@@ -99,7 +93,7 @@ internal sealed partial class EditorView : FrameView
         key.Handled = true;
         string requested = command.Text.Trim();
         command.Visible = false;
-        status.Width = Dim.Fill();
+        status.Width = Dim.Fill(cursorPosition);
         buffer.ReadOnly = false;
         FocusBuffer();
         Render();

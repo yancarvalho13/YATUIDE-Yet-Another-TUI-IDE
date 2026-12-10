@@ -10,6 +10,7 @@
     <ItemGroup>
       <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
       <PackageReference Include="Porta.Pty" Version="2.2.4" />
+      <PackageReference Include="System.Text.Json" Version="11.0.1" />
       <PackageReference Include="XTerm.NET" Version="3.0.3" />
       <PackageReference Include="Terminal.Gui" Version="2.6.1-develop.35" />
     </ItemGroup>
