@@ -5,12 +5,13 @@ namespace YATUIDE.Components.Editor;
 
 internal sealed partial class EditorView
 {
-    private bool IsCSharp => string.Equals(Path.GetExtension(FilePath), ".cs", StringComparison.OrdinalIgnoreCase);
-
     public void Open(string path)
     {
-        FilePath = path;
+        if (loading is not null || IsSaving)
+            return;
+
         buffer.ReadOnly = true;
+        SetCommandVisible(false);
         Visible = true;
         loading = Task.Run(() => EditableFile.Read(path));
         ShowMessage("Carregando…");
@@ -39,17 +40,25 @@ internal sealed partial class EditorView
             EditableFile opened = read.GetAwaiter().GetResult();
             buffer.Text = opened.Text;
             if (buffer.Contents != opened.Text)
+            {
+                buffer.Text = contents;
                 throw new InvalidDataException("O TextView altera este conteúdo ao carregá-lo.");
+            }
 
             file = opened;
             contents = opened.Text;
+            buffer.ResetMode();
             buffer.ReadOnly = false;
-            highlighting.Refresh(contents, IsCSharp);
+            highlighting.Refresh(contents, FilePath);
             ShowMessage("");
         }
         catch (Exception error) when (IsFileError(error))
         {
-            Close();
+            buffer.ReadOnly = false;
+            ShowMessage("");
+            if (file is null)
+                Close();
+
             OpenFailed?.Invoke(error.Message);
         }
     }

@@ -15,11 +15,10 @@ internal sealed partial class EditorView : FrameView
     private readonly EditorHighlighting highlighting;
     private EditableFile? file;
     private string contents = "";
-    private string message = "";
     private Task<EditableFile>? loading;
     private Task<EditableFile>? saving;
     private bool closeAfterSave;
-    public string? FilePath { get; private set; }
+    public string? FilePath => file?.Path;
     public bool HasChanges => file is not null && contents != file.Text;
     public bool IsSaving => saving is not null;
     public event Action? Closed;
@@ -50,8 +49,10 @@ internal sealed partial class EditorView : FrameView
 
     public void ShowMessage(string text)
     {
-        message = text;
-        Render();
+        string mode = command.Visible ? "Comando" : buffer.Inserting ? "Inserção" : "Normal";
+        string name = string.Concat(Path.GetFileName(FilePath)?.Where(character => !char.IsControl(character)) ?? []);
+        Title = $"{name}{(HasChanges ? " *" : "")} — {mode}";
+        status.Text = command.Visible ? ":" : text;
     }
 
     public void UpdateEditor()
@@ -62,16 +63,15 @@ internal sealed partial class EditorView : FrameView
 
     private void BufferChanged()
     {
-        if (file is null)
+        if (file is null || buffer.ReadOnly)
             return;
 
         string current = buffer.Contents;
-        if (contents != current)
-        {
-            contents = current;
-            highlighting.Refresh(contents, IsCSharp);
-        }
+        if (contents == current)
+            return;
 
+        contents = current;
+        highlighting.Refresh(contents, FilePath);
         ShowMessage("");
     }
 
@@ -79,8 +79,7 @@ internal sealed partial class EditorView : FrameView
     {
         buffer.ReadOnly = true;
         command.Text = "";
-        command.Visible = true;
-        status.Width = 1;
+        SetCommandVisible(true);
         ShowMessage("");
         command.SetFocus();
     }
@@ -92,13 +91,18 @@ internal sealed partial class EditorView : FrameView
 
         key.Handled = true;
         string requested = command.Text.Trim();
-        command.Visible = false;
-        status.Width = Dim.Fill(cursorPosition);
+        SetCommandVisible(false);
         buffer.ReadOnly = false;
         FocusBuffer();
-        Render();
+        ShowMessage("");
         if (key.KeyCode == KeyCode.Enter)
             Execute(requested);
+    }
+
+    private void SetCommandVisible(bool visible)
+    {
+        command.Visible = visible;
+        status.Width = visible ? 1 : Dim.Fill(cursorPosition);
     }
 
     private void Execute(string requested)
@@ -115,19 +119,10 @@ internal sealed partial class EditorView : FrameView
         }
     }
 
-    private void Render()
-    {
-        string mode = command.Visible ? "Comando" : buffer.Inserting ? "Inserção" : "Normal";
-        string name = string.Concat(Path.GetFileName(FilePath)?.Where(character => !char.IsControl(character)) ?? []);
-        Title = $"{name}{(HasChanges ? " *" : "")} — {mode}";
-        status.Text = command.Visible ? ":" : message;
-    }
-
     private void Close()
     {
         Visible = false;
-        highlighting.Refresh("", isCSharp: false);
-        FilePath = null;
+        highlighting.Refresh("", path: null);
         file = null;
         buffer.Text = "";
         contents = "";

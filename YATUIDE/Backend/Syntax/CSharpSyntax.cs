@@ -4,13 +4,6 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace YATUIDE.Backend.Syntax;
 
-internal enum SyntaxStyle { Keyword, Comment, String, Number }
-
-internal readonly record struct SyntaxSpan(int Start, int Length, SyntaxStyle Style)
-{
-    public int End => Start + Length;
-}
-
 internal static class CSharpSyntax
 {
     public static SyntaxSpan[] Classify(string source, CancellationToken cancellationToken = default)
@@ -55,8 +48,33 @@ internal static class CSharpSyntax
             or SyntaxKind.InterpolatedRawStringEndToken => SyntaxStyle.String,
         var kind when SyntaxFacts.IsKeywordKind(kind) => SyntaxStyle.Keyword,
         SyntaxKind.IdentifierToken when IsVar(token) => SyntaxStyle.Keyword,
+        SyntaxKind.IdentifierToken when IsMethodName(token) => SyntaxStyle.Method,
         _ => null
     };
+
+    private static bool IsMethodName(SyntaxToken token) => token.Parent switch
+    {
+        MethodDeclarationSyntax method => method.Identifier == token,
+        LocalFunctionStatementSyntax function => function.Identifier == token,
+        SimpleNameSyntax name when name.Identifier == token => IsInvokedName(name),
+        _ => false
+    };
+
+    private static bool IsInvokedName(SimpleNameSyntax name)
+    {
+        if (name is IdentifierNameSyntax { Identifier.Text: "nameof" } &&
+            name.Parent is InvocationExpressionSyntax)
+            return false;
+
+        ExpressionSyntax target = name.Parent switch
+        {
+            MemberAccessExpressionSyntax member when member.Name == name => member,
+            MemberBindingExpressionSyntax binding when binding.Name == name => binding,
+            _ => name
+        };
+
+        return target.Parent is InvocationExpressionSyntax invocation && invocation.Expression == target;
+    }
 
     private static bool IsVar(SyntaxToken token) =>
         token.Parent is TypeSyntax { IsVar: true } type && type.Parent switch

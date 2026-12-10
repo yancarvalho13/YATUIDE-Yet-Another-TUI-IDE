@@ -9,12 +9,13 @@ internal sealed class EditorHighlighting(EditorBuffer buffer) : IDisposable
     private CancellationTokenSource? cancellation;
     private Task<SyntaxStyle?[][]>? pending;
 
-    public void Refresh(string text, bool isCSharp)
+    public void Refresh(string text, string? path)
     {
         Dispose();
         buffer.Highlighting = [];
         buffer.SetNeedsDraw();
-        if (!isCSharp)
+        string? extension = Path.GetExtension(path)?.ToLowerInvariant();
+        if (path is null || extension is not (".cs" or ".razor" or ".cshtml"))
             return;
 
         cancellation = new CancellationTokenSource();
@@ -22,7 +23,8 @@ internal sealed class EditorHighlighting(EditorBuffer buffer) : IDisposable
         pending = Task.Run(async () =>
         {
             await Task.Delay(250, token);
-            return Classify(text, token);
+            var spans = extension == ".cs" ? CSharpSyntax.Classify(text, token) : RazorSyntax.Classify(text, path, token);
+            return BuildRows(text, spans, token);
         }, token);
     }
 
@@ -44,9 +46,8 @@ internal sealed class EditorHighlighting(EditorBuffer buffer) : IDisposable
         pending = null;
     }
 
-    private static SyntaxStyle?[][] Classify(string text, CancellationToken token)
+    private static SyntaxStyle?[][] BuildRows(string text, SyntaxSpan[] spans, CancellationToken token)
     {
-        SyntaxSpan[] spans = CSharpSyntax.Classify(text, token);
         int offset = 0;
         int index = 0;
         return text.Split('\n').Select(line =>

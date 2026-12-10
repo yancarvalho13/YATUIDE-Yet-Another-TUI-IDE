@@ -15,9 +15,6 @@ internal sealed partial class IdeWindow
             return;
         }
 
-        if (EditorBlocks("abrir outro arquivo"))
-            return;
-
         if (preview.Visible)
             preview.CloseFile();
 

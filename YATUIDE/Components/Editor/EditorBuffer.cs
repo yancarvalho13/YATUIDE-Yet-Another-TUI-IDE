@@ -19,10 +19,18 @@ internal sealed partial class EditorBuffer : TextView
 
     public EditorBuffer()
     {
+        Cursor = Cursor with { Style = CursorStyle.SteadyBlock };
         KeyBindings.Remove(Key.L.WithCtrl);
     }
 
     public void ResetChord() => pendingKey = 0;
+
+    public void ResetMode()
+    {
+        Inserting = false;
+        IsSelecting = false;
+        ResetChord();
+    }
 
     protected override bool OnKeyDown(Key key)
     {
@@ -34,8 +42,7 @@ internal sealed partial class EditorBuffer : TextView
 
         if (Inserting)
         {
-            Inserting = false;
-            IsSelecting = false;
+            ResetMode();
             ModeChanged?.Invoke();
             SetNeedsDraw();
             return true;
