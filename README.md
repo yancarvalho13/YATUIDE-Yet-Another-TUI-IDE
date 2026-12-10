@@ -19,6 +19,14 @@ sidebar gives me access to project files and Git changes.
 
 ## Screenshots
 
+### Theme Switching
+
+Open the command palette with `Ctrl+Y` or `Alt+Y`, select **Theme**, and
+choose **NextStepLike** or **Terminal.Gui**. The active theme appears in
+the picker title.
+
+![YATUIDE switching from NextStepLike to Terminal.Gui and back, showing the change in terminal colors](docs/screenshots/theme-switching.gif)
+
 ### Git Diff
 
 Review tracked changes and untracked files in the sidebar. Open a file to see
@@ -62,6 +70,7 @@ and press `Enter` to run the selected command.
 - **Show Explorer** toggles the file tree in the sidebar.
 - **Show Git Diff** lists changed and untracked files in the sidebar.
 - **New Terminal** opens a tab in the active terminal's directory.
+- **Theme** changes the workspace theme.
 
 Type `exit` in a shell to close its tab. The IDE selects the tab to the
 right, or the previous tab if there is none to the right. Closing the last
