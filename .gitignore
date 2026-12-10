@@ -1,0 +1,18 @@
+# .NET
+bin/
+obj/
+artifacts/
+TestResults/
+*.coverage
+*.coveragexml
+
+# Local IDE settings
+.idea/
+.vs/
+*.user
+*.suo
+*.sln.iml
+
+# Operating system
+.DS_Store
+Thumbs.db
