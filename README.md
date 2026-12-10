@@ -32,11 +32,17 @@ dotnet run --project YATUIDE
 Para iniciar direto no Codex ou no Claude Code, use `dotnet run --project YATUIDE -- codex`
 ou `dotnet run --project YATUIDE -- claude`.
 
+## Comandos
+
+- `Ctrl+Y` (ou `Alt+Y`) abre a paleta. Digite para filtrar e pressione `Enter` para executar o comando selecionado.
+  - **Show Explorer** alterna o explorador de arquivos na lateral.
+  - **Show Git Diff** mostra na lateral os arquivos alterados e não rastreados.
+  - **New Terminal** abre uma aba no diretório do terminal ativo.
+
 ## Atalhos
 
 | Atalho | Ação |
 | --- | --- |
-| `Alt+Y` ou `Ctrl+Y` | Abre a paleta com **Show Explorer**, **Show Git Diff** e **New Terminal** |
 | `Ctrl+J` e `Ctrl+L` | Move o foco para a lateral e para o painel principal, respectivamente |
 | `j` e `l` | Navega para baixo e para cima na lateral e na prévia |
 | `Espaço` | Abre a prévia do arquivo selecionado no Git Diff |
