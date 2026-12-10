@@ -11,6 +11,8 @@ internal sealed record GitChange(string Path, string Status)
 
 internal sealed record GitStatus(string? Root, GitChange[] Changes, string? Error = null);
 
+internal sealed record GitDiff(string Text, string? Commit = null);
+
 internal static class GitRepository
 {
     public static async Task<GitStatus> ReadStatus(string directory)
@@ -33,21 +35,35 @@ internal static class GitRepository
         }
     }
 
-    public static async Task<string> ReadDiff(string root, GitChange change)
+    public static async Task<GitDiff> ReadDiff(string root, GitChange change)
     {
         string[] options = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames"];
         if (change.Untracked)
-            return await DiffOutput(root, [.. options, "--no-index", "--", "/dev/null", change.Path]);
+            return new(await DiffOutput(root, [.. options, "--no-index", "--", "/dev/null", change.Path]));
 
         var head = await Run(root, ["rev-parse", "--verify", "HEAD"]);
         if (head.ExitCode == 0)
-            return await DiffOutput(root, [.. options, head.Output.Trim(), "--", change.Path]);
+        {
+            string commit = head.Output.Trim();
+            return new(await DiffOutput(root, [.. options, commit, "--", change.Path]), commit);
+        }
 
         var emptyTree = await Run(root, ["hash-object", "-t", "tree", "--stdin"], closeInput: true);
         if (emptyTree.ExitCode != 0)
-            return emptyTree.Error;
+            return new(emptyTree.Error);
 
-        return await DiffOutput(root, [.. options, emptyTree.Output.Trim(), "--", change.Path]);
+        return new(await DiffOutput(root, [.. options, emptyTree.Output.Trim(), "--", change.Path]));
+    }
+
+    public static async Task<string?> ReadCommittedFile(string root, string commit, string path)
+    {
+        var entry = await Run(root, ["ls-tree", "--format=%(objectmode) %(objectname)", commit, "--", path]);
+        string[] fields = entry.Output.TrimEnd().Split(' ', 2);
+        if (entry.ExitCode != 0 || fields is not [("100644" or "100755"), var blob])
+            return null;
+
+        var result = await Run(root, ["cat-file", "blob", blob]);
+        return result.ExitCode == 0 && !result.Output.Contains('\0') ? result.Output : null;
     }
 
     private static GitChange[] ParseStatus(string output) => output.Split('\0', StringSplitOptions.RemoveEmptyEntries)

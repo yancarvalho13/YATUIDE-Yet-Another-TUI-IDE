@@ -1,10 +1,7 @@
-using System.Collections.ObjectModel;
-using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using YATUIDE.Backend.Git;
-using GuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace YATUIDE.Components.Commands.GitDiff;
 
@@ -13,7 +10,6 @@ internal sealed class GitPreviewView : FrameView
     private readonly ListView text = new() { Width = Dim.Fill(), Height = Dim.Fill() };
     private Task<GitFilePreview>? pending;
     private GitFilePreview? content;
-    private PreviewLine[] lines = [];
     private string file = "";
     private bool showDiff = true;
 
@@ -22,7 +18,6 @@ internal sealed class GitPreviewView : FrameView
         Visible = false;
         text.KeyBindings.Add(Key.J, Command.Down);
         text.KeyBindings.Add(Key.L, Command.Up);
-        text.RowRender += ColorLine;
         Add(text);
     }
 
@@ -43,9 +38,8 @@ internal sealed class GitPreviewView : FrameView
         Visible = false;
         pending = null;
         content = null;
-        lines = [];
         file = "";
-        text.SetSource<PreviewLine>(null);
+        text.Source = null;
     }
 
     public void UpdatePreview()
@@ -67,49 +61,8 @@ internal sealed class GitPreviewView : FrameView
     private void Render()
     {
         Title = $"{(showDiff ? "Diff" : "Arquivo atual")} — {file}";
-        string value = (showDiff ? content?.Diff : content?.Current) ?? "Carregando…";
-        lines = ReadLines(value, showDiff);
-        text.SetSource(new ObservableCollection<PreviewLine>(lines));
+        var lines = (showDiff ? content?.Diff : content?.Current) ?? [new("Carregando…")];
+        text.Source = new PreviewSource(lines);
         text.SelectedItem = 0;
-    }
-
-    private void ColorLine(object? sender, ListViewRowEventArgs args)
-    {
-        if (args.Row >= lines.Length || lines[args.Row].Color is not ColorName16 foreground)
-            return;
-
-        args.RowAttribute = new GuiAttribute(foreground, text.GetAttributeForRole(VisualRole.Normal).Background);
-    }
-
-    private static PreviewLine[] ReadLines(string value, bool diff)
-    {
-        string[] rows = value.ReplaceLineEndings("\n").Split('\n');
-        var formatted = new PreviewLine[rows.Length];
-        bool inHunk = false;
-        for (int index = 0; index < rows.Length; index++)
-        {
-            string row = rows[index];
-            if (diff && row.StartsWith("@@", StringComparison.Ordinal))
-                inHunk = true;
-            else if (row.StartsWith("diff --git ", StringComparison.Ordinal))
-                inHunk = false;
-
-            formatted[index] = new(GitChangesView.DisplayLine(row.Replace("\t", "    ")), LineColor(row, inHunk));
-        }
-
-        return formatted;
-    }
-
-    private static ColorName16? LineColor(string row, bool inHunk) =>
-        !inHunk || row.Length == 0 ? null : row[0] switch
-        {
-            '+' => ColorName16.BrightGreen,
-            '-' => ColorName16.BrightRed,
-            _ => null
-        };
-
-    private sealed record PreviewLine(string Text, ColorName16? Color)
-    {
-        public override string ToString() => Text;
     }
 }
