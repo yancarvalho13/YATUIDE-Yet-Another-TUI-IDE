@@ -12,11 +12,14 @@ internal sealed partial class IdeWindow
 
     private void HandleShortcut(object? sender, Key key)
     {
+        if (editorDialogOpen)
+            return;
+
         if (key.KeyCode == KeyCode.F12)
         {
             key.Handled = true;
             palette?.RequestStop();
-            app.RequestStop(this);
+            RequestIdeClose();
             return;
         }
 
@@ -31,7 +34,7 @@ internal sealed partial class IdeWindow
         // Some terminals encode Ctrl+L as form feed, which can arrive as Ctrl+Clear.
         bool focusRight = key.NoShift.KeyCode is (KeyCode.CtrlMask | KeyCode.L)
             or (KeyCode.CtrlMask | (KeyCode)'l') or KeyCode.Clear or (KeyCode.CtrlMask | KeyCode.Clear);
-        if (focusRight && (palette is not null || !panel.HasFocus))
+        if (focusRight && (palette is not null || editor.Visible || !panel.HasFocus))
         {
             key.Handled = true;
             palette?.RequestStop();

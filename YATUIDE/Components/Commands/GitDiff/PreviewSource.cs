@@ -3,6 +3,8 @@ using Terminal.Gui.Drawing;
 using Terminal.Gui.Text;
 using Terminal.Gui.Views;
 using YATUIDE.Backend.Git;
+using YATUIDE.Backend.Syntax;
+using YATUIDE.Components.Syntax;
 using GuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace YATUIDE.Components.Commands.GitDiff;
@@ -31,7 +33,7 @@ internal sealed class PreviewSource(PreviewLine[] lines)
         Color background = original.Background == Color.None
             ? defaults?.Background ?? Color.Black
             : original.Background;
-        bool light = IsLight(background);
+        bool light = SyntaxPalette.IsLight(background);
         Color? marker = Marker(line.Change, background);
         var attribute = original;
         if (marker is Color tint && !selected)
@@ -46,7 +48,7 @@ internal sealed class PreviewSource(PreviewLine[] lines)
             attribute = original with { Foreground = foreground, Background = background };
         }
 
-        var style = new RowSyntax(line.Syntax, line.SyntaxOffset, limitedColors ? light : IsLight(background), limitedColors);
+        var style = new RowSyntax(line.Syntax, line.SyntaxOffset, limitedColors ? light : SyntaxPalette.IsLight(background), limitedColors);
         view.Move(col, row);
         int offset = 0;
         int column = 0;
@@ -92,7 +94,7 @@ internal sealed class PreviewSource(PreviewLine[] lines)
         _ => null
     };
 
-    private static Color? Marker(char change, Color background) => (change, IsLight(background)) switch
+    private static Color? Marker(char change, Color background) => (change, SyntaxPalette.IsLight(background)) switch
     {
         ('+', true) => new Color(0, 100, 45),
         ('+', false) => Color.BrightGreen,
@@ -101,29 +103,7 @@ internal sealed class PreviewSource(PreviewLine[] lines)
         _ => null
     };
 
-    private static Color SyntaxColor(SyntaxStyle style, bool light, bool limitedColors) => (style, light, limitedColors) switch
-    {
-        (SyntaxStyle.Keyword, true, true) => Color.Blue,
-        (SyntaxStyle.Keyword, false, true) => Color.BrightBlue,
-        (SyntaxStyle.Keyword, true, false) => new Color(38, 56, 150),
-        (SyntaxStyle.Keyword, false, false) => new Color(155, 193, 255),
-        (SyntaxStyle.Comment, true, true) => Color.DarkGray,
-        (SyntaxStyle.Comment, false, true) => Color.Gray,
-        (SyntaxStyle.Comment, true, false) => new Color(75, 85, 90),
-        (SyntaxStyle.Comment, false, false) => new Color(170, 180, 185),
-        (SyntaxStyle.String, true, true) => Color.Green,
-        (SyntaxStyle.String, false, true) => Color.BrightCyan,
-        (SyntaxStyle.String, true, false) => new Color(0, 100, 88),
-        (SyntaxStyle.String, false, false) => new Color(122, 223, 198),
-        (SyntaxStyle.Number, true, true) => Color.Magenta,
-        (SyntaxStyle.Number, false, true) => Color.BrightMagenta,
-        (SyntaxStyle.Number, true, false) => new Color(120, 45, 145),
-        _ => new Color(230, 175, 255)
-    };
-
-    private static bool IsLight(Color color) => 299 * color.R + 587 * color.G + 114 * color.B >= 140_000;
-
-    private static Color NeutralTint(Color background) => IsLight(background) ? Color.Gray : Color.DarkGray;
+    private static Color NeutralTint(Color background) => SyntaxPalette.IsLight(background) ? Color.Gray : Color.DarkGray;
 
     private static Color Tint(Color background, Color accent) =>
         new((7 * background.R + accent.R) / 8, (7 * background.G + accent.G) / 8,
@@ -140,7 +120,7 @@ internal sealed class PreviewSource(PreviewLine[] lines)
                 index++;
 
             return index < spans.Count && spans[index].Start <= position
-                ? SyntaxColor(spans[index].Style, light, limitedColors)
+                ? SyntaxPalette.Foreground(spans[index].Style, light, limitedColors)
                 : null;
         }
     }

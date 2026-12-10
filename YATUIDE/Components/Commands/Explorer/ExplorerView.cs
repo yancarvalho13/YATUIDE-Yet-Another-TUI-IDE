@@ -1,3 +1,5 @@
+using Terminal.Gui.Drivers;
+using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 
 namespace YATUIDE.Components.Commands.Explorer;
@@ -6,9 +8,20 @@ internal sealed class ExplorerView : TreeView<FileSystemInfo>
 {
     private string? currentDirectory;
 
+    public event Action<string>? FileOpened;
+
     public ExplorerView() : base(new DelegateTreeBuilder<FileSystemInfo>(ReadChildren, IsFolder))
     {
         AspectGetter = item => item.Name;
+    }
+
+    protected override bool OnKeyDown(Key key)
+    {
+        if (key.KeyCode != KeyCode.Space || SelectedObject is not FileInfo file)
+            return base.OnKeyDown(key);
+
+        FileOpened?.Invoke(file.FullName);
+        return true;
     }
 
     public void ShowDirectory(string directory, bool refresh)

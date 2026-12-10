@@ -44,9 +44,9 @@ dentro da janela da IDE e encaminha a entrada do usuário.
   repositório do diretório atual do shell.
 - Espaço abre a prévia do arquivo selecionado. Ctrl+] alterna entre o conteúdo
   atual e o diff em relação ao último commit, com adições e remoções coloridas.
-  Com a prévia em foco, use `j` para descer e `l` para subir.
+  Com a prévia em foco, use `j` para descer e `k` para subir.
 - Ctrl+J move o foco para a lateral esquerda e abre o Explorer se a lateral
-  estiver oculta. No Explorer e no Git Diff, use `j` para descer, `l` para subir
+  estiver oculta. No Explorer e no Git Diff, use `j` para descer, `k` para subir
   ou as setas para navegar. Arraste a borda direita da lateral para ajustar sua
   largura.
 - Ctrl+L move o foco para o painel direito, onde fica a prévia aberta ou o

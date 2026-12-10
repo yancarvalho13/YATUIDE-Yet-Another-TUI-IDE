@@ -19,17 +19,18 @@ internal sealed class SidebarView : FrameView
 
     public SidebarContent Content { get; private set; }
 
-    public SidebarView(Action<string, GitChange> openFile)
+    public SidebarView(Action<string, GitChange> openGitFile, Action<string> openEditor)
     {
         Arrangement = ViewArrangement.RightResizable;
         Width = Dim.Percent(30);
         Height = fullHeight;
         Visible = false;
         explorer.KeyBindings.Add(Key.J, Command.Down);
-        explorer.KeyBindings.Add(Key.L, Command.Up);
+        explorer.KeyBindings.Add(Key.K, Command.Up);
         changes.KeyBindings.Add(Key.J, Command.Down);
-        changes.KeyBindings.Add(Key.L, Command.Up);
-        changes.FileOpened += openFile;
+        changes.KeyBindings.Add(Key.K, Command.Up);
+        changes.FileOpened += openGitFile;
+        explorer.FileOpened += openEditor;
         Add(explorer, changes);
     }
 

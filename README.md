@@ -13,7 +13,7 @@ e às mudanças no Git.
 
 - Até nove abas de terminal, com novas abas abertas no diretório da sessão ativa.
 - Execução do shell, do Codex CLI e do Claude Code.
-- Explorador de arquivos com lateral redimensionável.
+- Explorador de arquivos com lateral redimensionável e editor modal com destaque de sintaxe para C#.
 - Lista de arquivos alterados e não rastreados pelo Git.
 - Prévia do diff e do arquivo atual, com destaque de sintaxe para C#.
 - Paleta de comandos e navegação por teclado.
@@ -44,11 +44,29 @@ ou `dotnet run --project YATUIDE -- claude`.
 | Atalho | Ação |
 | --- | --- |
 | `Ctrl+J` e `Ctrl+L` | Move o foco para a lateral e para o painel principal, respectivamente |
-| `j` e `l` | Navega para baixo e para cima na lateral e na prévia |
-| `Espaço` | Abre a prévia do arquivo selecionado no Git Diff |
+| `j` e `k` | Navega para baixo e para cima na lateral e na prévia |
+| `Espaço` | Abre um arquivo no editor pelo Explorer ou abre a prévia no Git Diff |
 | `Ctrl+]` | Alterna entre o diff e o arquivo atual |
 | `Ctrl+X` | Fecha a prévia |
-| `F12` | Fecha a IDE |
+| `F12` | Fecha a IDE, com confirmação se houver alterações pendentes |
+
+## Editor
+
+No Explorer, pressione `Espaço` sobre um arquivo de texto para abrir o editor
+no modo Normal. O título mostra o modo atual e um `*` quando há alterações
+pendentes. O editor aceita UTF-8 com ou sem BOM e UTF-16 com BOM.
+Arquivos com quebras de linha mistas ou texto que o editor alteraria ao
+carregar são recusados para preservar o conteúdo em disco.
+
+| Modo | Comandos |
+| --- | --- |
+| Normal | `h`, `j`, `k`, `l` ou setas movem o cursor. `e` vai ao fim da palavra e `b` volta ao início de uma palavra. `gg` e `G` vão à primeira e à última linha. `i` insere na posição atual, `a` insere após o cursor, e `o` abre uma linha abaixo. `x` apaga um caractere, `dd` apaga a linha e `dw` apaga até o início da próxima palavra ou até o fim da linha. `u` desfaz e `Ctrl+R` refaz. |
+| Inserção | Digite, cole ou edite o texto. `Esc` volta ao modo Normal. |
+| Comando | Digite `:` no modo Normal. `Enter` executa e `Esc` cancela. `:w` salva, `:q` fecha sem alterações pendentes, `:wq` salva e fecha, e `:q!` descarta as alterações e fecha. |
+
+Use `Ctrl+J` para navegar na lateral e `Ctrl+L` para voltar ao editor.
+Feche o editor para abrir outro arquivo, ver uma prévia do Git Diff ou trocar
+de terminal. Ao fechar o editor, a aba de terminal ativa reaparece.
 
 ## Licença
 

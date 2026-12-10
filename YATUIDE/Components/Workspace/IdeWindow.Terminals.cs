@@ -21,8 +21,11 @@ internal sealed partial class IdeWindow
         if (number < 1 || number > panel.Count)
             return false;
 
-        ClosePreview();
-        panel.SelectTab(number);
+        if (!EditorBlocks("trocar de terminal"))
+        {
+            ClosePreview();
+            panel.SelectTab(number);
+        }
         return true;
     }
 
@@ -64,6 +67,9 @@ internal sealed partial class IdeWindow
 
     private void OpenNewTerminal()
     {
+        if (EditorBlocks("abrir outro terminal"))
+            return;
+
         if (panel.Count >= TerminalTabs.MaximumTabs)
         {
             MessageBox.ErrorQuery(app, "New Terminal", "O limite de 9 terminais foi atingido.", "OK");
@@ -85,6 +91,7 @@ internal sealed partial class IdeWindow
         }
 
         ClosePreview();
+        panel.FocusActiveTerminal();
     }
 
     private void UpdateTerminalTitle(TerminalView terminal)

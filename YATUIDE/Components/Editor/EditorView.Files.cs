@@ -1,0 +1,81 @@
+using System.Text;
+using YATUIDE.Backend.Editing;
+
+namespace YATUIDE.Components.Editor;
+
+internal sealed partial class EditorView
+{
+    private bool IsCSharp => string.Equals(Path.GetExtension(FilePath), ".cs", StringComparison.OrdinalIgnoreCase);
+
+    private void UpdateFileOperations()
+    {
+        if (loading is { IsCompleted: true } read)
+        {
+            loading = null;
+            FinishRead(read);
+        }
+
+        if (saving is { IsCompleted: true } write)
+        {
+            saving = null;
+            FinishSave(write);
+        }
+    }
+
+    private void FinishRead(Task<EditableFile> read)
+    {
+        try
+        {
+            EditableFile opened = read.GetAwaiter().GetResult();
+            buffer.Text = opened.Text;
+            if (buffer.Contents != opened.Text)
+                throw new InvalidDataException("O TextView altera este conteúdo ao carregá-lo.");
+
+            file = opened;
+            contents = opened.Text;
+            buffer.ReadOnly = false;
+            highlighting.Refresh(contents, IsCSharp);
+            ShowMessage("");
+        }
+        catch (Exception error) when (IsFileError(error))
+        {
+            Close();
+            OpenFailed?.Invoke(error.Message);
+        }
+    }
+
+    private void Save(bool close)
+    {
+        if (file is not { } opened)
+            return;
+
+        closeAfterSave = close;
+        buffer.ReadOnly = true;
+        string snapshot = contents;
+        saving = Task.Run(() => opened.Save(snapshot));
+        ShowMessage("Salvando…");
+    }
+
+    private void FinishSave(Task<EditableFile> write)
+    {
+        buffer.ReadOnly = false;
+        try
+        {
+            file = write.GetAwaiter().GetResult();
+        }
+        catch (Exception error) when (IsFileError(error))
+        {
+            ShowMessage($"Falha ao salvar. {error.Message}");
+            return;
+        }
+
+        if (closeAfterSave && !HasChanges)
+            Close();
+        else
+            ShowMessage("Arquivo salvo.");
+    }
+
+    private static bool IsFileError(Exception error) =>
+        error is IOException or InvalidDataException or UnauthorizedAccessException or EncoderFallbackException
+            or NotSupportedException;
+}

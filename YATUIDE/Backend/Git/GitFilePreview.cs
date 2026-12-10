@@ -1,10 +1,7 @@
 using System.ComponentModel;
+using YATUIDE.Backend.Syntax;
 
 namespace YATUIDE.Backend.Git;
-
-internal enum SyntaxStyle { Keyword, Comment, String, Number }
-
-internal readonly record struct SyntaxSpan(int Start, int Length, SyntaxStyle Style);
 
 internal sealed record PreviewLine(string Text, char Change = ' ', IReadOnlyList<SyntaxSpan>? Syntax = null,
     int SyntaxOffset = 0)

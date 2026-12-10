@@ -4,6 +4,7 @@ using Terminal.Gui.Views;
 using YATUIDE.Backend.Git;
 using YATUIDE.Components.Commands.GitDiff;
 using YATUIDE.Components.Terminal;
+using YATUIDE.Components.Editor;
 
 namespace YATUIDE.Components.Workspace;
 
@@ -12,6 +13,7 @@ internal sealed partial class IdeWindow : Window
     private readonly IApplication app;
     private readonly TerminalTabs panel = new();
     private readonly SidebarView sidebar;
+    private readonly EditorView editor = new() { Width = Dim.Fill(), Height = Dim.Fill() };
     private readonly GitPreviewView preview = new() { Width = Dim.Fill(), Height = Dim.Fill() };
     private TerminalView? displayedTerminal;
     private long nextDirectoryRead;
@@ -19,8 +21,10 @@ internal sealed partial class IdeWindow : Window
     public IdeWindow(IApplication app)
     {
         this.app = app;
-        sidebar = new SidebarView(OpenGitFile);
-        Add(sidebar, panel, preview);
+        sidebar = new SidebarView(OpenGitFile, OpenEditor);
+        editor.Closed += RestoreTerminal;
+        editor.OpenFailed += ShowOpenError;
+        Add(sidebar, panel, preview, editor);
         app.Keyboard.KeyDown += HandleShortcut;
     }
 
@@ -29,6 +33,7 @@ internal sealed partial class IdeWindow : Window
         sidebar.RestoreResponsiveLayout();
         panel.UpdateTerminals();
         preview.UpdatePreview();
+        editor.UpdateEditor();
 
         var active = panel.ActiveTerminal;
         UpdateTerminalTitle(active);
@@ -61,6 +66,7 @@ internal sealed partial class IdeWindow : Window
         Pos left = sidebar.Visible ? Pos.Right(sidebar) : Pos.Absolute(0);
         panel.X = left;
         preview.X = left;
+        editor.X = left;
         if (sidebar.Visible)
             UpdateDirectory(refresh: true);
         if (content == SidebarContent.GitDiff)
@@ -77,7 +83,9 @@ internal sealed partial class IdeWindow : Window
 
     private void FocusRight()
     {
-        if (preview.Visible)
+        if (editor.Visible)
+            editor.FocusBuffer();
+        else if (preview.Visible)
             preview.FocusFile();
         else
             panel.FocusActiveTerminal();
@@ -85,15 +93,24 @@ internal sealed partial class IdeWindow : Window
 
     private void ClosePreview()
     {
-        panel.Visible = true;
-        if (preview.Visible)
-            preview.CloseFile();
+        if (!preview.Visible)
+            return;
 
+        preview.CloseFile();
+        RestoreTerminal();
+    }
+
+    private void RestoreTerminal()
+    {
+        panel.Visible = true;
         panel.FocusActiveTerminal();
     }
 
     private void OpenGitFile(string root, GitChange change)
     {
+        if (EditorBlocks("abrir a prévia"))
+            return;
+
         panel.Visible = false;
         preview.Visible = true;
         preview.Open(root, change);

@@ -17,7 +17,7 @@ internal sealed class GitPreviewView : FrameView
     {
         Visible = false;
         text.KeyBindings.Add(Key.J, Command.Down);
-        text.KeyBindings.Add(Key.L, Command.Up);
+        text.KeyBindings.Add(Key.K, Command.Up);
         Add(text);
     }
 
