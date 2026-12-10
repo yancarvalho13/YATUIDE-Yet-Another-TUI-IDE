@@ -24,15 +24,29 @@ internal sealed class PreviewSource(PreviewLine[] lines)
             return;
         }
 
-        Color background = original.Background;
-        bool limitedColors = view.App?.Driver?.Force16Colors == true;
+        var driver = view.App?.Driver;
+        var defaults = driver?.DefaultAttribute;
+        bool limitedColors = driver?.Force16Colors == true;
+        // Color.None asks the terminal to use its default color and carries no usable RGB value.
+        Color background = original.Background == Color.None
+            ? defaults?.Background ?? Color.Black
+            : original.Background;
+        bool light = IsLight(background);
         Color? marker = Marker(line.Change, background);
+        var attribute = original;
         if (marker is Color tint && !selected)
+        {
             background = limitedColors ? NeutralTint(background) : Tint(background, tint);
+            Color foreground = original.Foreground == Color.None
+                ? defaults?.Foreground ?? Color.White
+                : original.Foreground;
+            foreground = limitedColors
+                ? light ? Color.Black : Color.White
+                : foreground.EnsureContrastAgainst(background);
+            attribute = original with { Foreground = foreground, Background = background };
+        }
 
-        var attribute = original with { Background = background };
-        bool light = IsLight(limitedColors ? original.Background : background);
-        var style = new RowSyntax(line.Syntax, line.SyntaxOffset, light, limitedColors);
+        var style = new RowSyntax(line.Syntax, line.SyntaxOffset, limitedColors ? light : IsLight(background), limitedColors);
         view.Move(col, row);
         int offset = 0;
         int column = 0;
