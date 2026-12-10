@@ -1,8 +1,6 @@
 using Terminal.Gui.Drawing;
 using YATUIDE.Backend.Syntax;
-using YATUIDE.Components.Syntax;
 using GuiAttribute = Terminal.Gui.Drawing.Attribute;
-using GuiColor = Terminal.Gui.Drawing.Color;
 
 namespace YATUIDE.Components.Editor;
 
@@ -15,8 +13,7 @@ internal sealed partial class EditorBuffer
         if (role is not (VisualRole.Editable or VisualRole.ReadOnly))
             return base.OnGettingAttributeForRole(role, ref attribute);
 
-        Scheme scheme = GetScheme();
-        attribute = scheme.GetAttributeForRole(role) with { Background = scheme.Normal.Background };
+        attribute = themes.Active.EditorText(GetScheme(), role);
         return true;
     }
 
@@ -38,15 +35,7 @@ internal sealed partial class EditorBuffer
             Highlighting[row][column] is not SyntaxStyle style)
             return false;
 
-        var attribute = GetAttributeForRole(role);
-        var driver = App?.Driver;
-        var background = attribute.Background == GuiColor.None
-            ? driver?.DefaultAttribute?.Background ?? GuiColor.Black
-            : attribute.Background;
-        SetAttribute(attribute with
-        {
-            Foreground = SyntaxPalette.Foreground(style, SyntaxPalette.IsLight(background), driver?.Force16Colors == true)
-        });
+        SetAttribute(themes.Active.SyntaxText(GetAttributeForRole(role), style));
         return true;
     }
 }

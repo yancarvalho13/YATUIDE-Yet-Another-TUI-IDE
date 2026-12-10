@@ -15,8 +15,8 @@ internal sealed partial class IdeWindow : Window
     private readonly ThemeSelection themes;
     private readonly TerminalTabs panel;
     private readonly SidebarView sidebar;
-    private readonly EditorView editor = new() { Width = Dim.Fill(), Height = Dim.Fill() };
-    private readonly GitPreviewView preview = new() { Width = Dim.Fill(), Height = Dim.Fill() };
+    private readonly EditorView editor;
+    private readonly GitPreviewView preview;
     private TerminalView? displayedTerminal;
     private long nextDirectoryRead;
 
@@ -26,6 +26,8 @@ internal sealed partial class IdeWindow : Window
         this.themes = themes;
         panel = new TerminalTabs(themes);
         sidebar = new SidebarView(OpenGitFile, OpenEditor);
+        editor = new EditorView(themes) { Width = Dim.Fill(), Height = Dim.Fill(), Visible = false };
+        preview = new GitPreviewView(themes) { Width = Dim.Fill(), Height = Dim.Fill() };
         editor.Closed += RestoreTerminal;
         editor.OpenFailed += ShowOpenError;
         Add(sidebar, panel, preview, editor);

@@ -3,12 +3,13 @@ using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using YATUIDE.Backend.Editing;
+using YATUIDE.Components.Themes;
 
 namespace YATUIDE.Components.Editor;
 
 internal sealed partial class EditorView : FrameView
 {
-    private readonly EditorBuffer buffer = new() { Width = Dim.Fill(), Height = Dim.Fill(1) };
+    private readonly EditorBuffer buffer;
     private readonly TextField command = new() { X = 1, Y = Pos.AnchorEnd(1), Visible = false };
     private readonly Label status = new() { Y = Pos.AnchorEnd(1), Height = 1 };
     private readonly EditorCursorPosition cursorPosition = new();
@@ -24,9 +25,9 @@ internal sealed partial class EditorView : FrameView
     public event Action? Closed;
     public event Action<string>? OpenFailed;
 
-    public EditorView()
+    public EditorView(ThemeSelection themes)
     {
-        Visible = false;
+        buffer = new EditorBuffer(themes) { Width = Dim.Fill(), Height = Dim.Fill(1) };
         highlighting = new(buffer);
         command.Width = Dim.Fill(cursorPosition);
         status.Width = Dim.Fill(cursorPosition);

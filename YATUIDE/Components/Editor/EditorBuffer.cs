@@ -2,6 +2,7 @@ using System.Drawing;
 using Terminal.Gui.Drivers;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
+using YATUIDE.Components.Themes;
 
 namespace YATUIDE.Components.Editor;
 
@@ -10,6 +11,7 @@ namespace YATUIDE.Components.Editor;
 internal sealed partial class EditorBuffer : TextView
 #pragma warning restore CS0618
 {
+    private readonly ThemeSelection themes;
     private int pendingKey;
 
     public bool Inserting { get; private set; }
@@ -17,8 +19,9 @@ internal sealed partial class EditorBuffer : TextView
     public Action? CommandRequested { get; set; }
     public string Contents => Text.Replace("\r\n", "\n");
 
-    public EditorBuffer()
+    public EditorBuffer(ThemeSelection themes)
     {
+        this.themes = themes;
         Cursor = Cursor with { Style = CursorStyle.SteadyBlock };
         KeyBindings.Remove(Key.L.WithCtrl);
     }

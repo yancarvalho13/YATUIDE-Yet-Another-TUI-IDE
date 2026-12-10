@@ -3,17 +3,15 @@ using Terminal.Gui.Drivers;
 using Terminal.Gui.Input;
 using Terminal.Gui.Views;
 using YATUIDE.Backend.Git;
-using YATUIDE.Components.Syntax;
-using GuiAttribute = Terminal.Gui.Drawing.Attribute;
 
 namespace YATUIDE.Components.Commands.Explorer;
 
 internal sealed class ExplorerView : TreeView<FileSystemInfo>
 {
+    private const int IconPrefixWidth = 3;
     private const int GitRefreshInterval = 1200;
     private static readonly StringComparer PathComparer =
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-    private static readonly Color DarkAmber = new(120, 65, 0);
 
     private string? currentDirectory;
     private Task<GitStatus>? pendingStatus;
@@ -24,8 +22,20 @@ internal sealed class ExplorerView : TreeView<FileSystemInfo>
 
     public ExplorerView() : base(new DelegateTreeBuilder<FileSystemInfo>(ReadChildren, IsFolder))
     {
-        AspectGetter = item => item is DirectoryInfo ? $"📁 {item.Name}" : item.Name;
-        ColorGetter = GetGitColor;
+        AspectGetter = GetItemLabel;
+        DrawLine += (_, args) => HighlightChangedName(args);
+    }
+
+    private string GetItemLabel(FileSystemInfo item)
+    {
+        if (item is DirectoryInfo)
+        {
+            string folderIcon = IsExpanded(item) ? "🗁" : "🗀";
+            return $"{folderIcon}  {item.Name}/";
+        }
+
+        string fileIcon = item.Extension.Equals(".cs", StringComparison.OrdinalIgnoreCase) ? "C#" : "  ";
+        return $"{fileIcon} {item.Name}";
     }
 
     protected override bool OnKeyDown(Key key)
@@ -97,27 +107,21 @@ internal sealed class ExplorerView : TreeView<FileSystemInfo>
             path = Path.GetDirectoryName(path);
     }
 
-    private Scheme? GetGitColor(FileSystemInfo item)
+    private void HighlightChangedName(DrawTreeViewLineEventArgs<FileSystemInfo> args)
     {
-        if (!changedPaths.Contains(item.FullName))
-            return null;
+        if (args.Handled || args is not { Model: { } item, Cells: { } cells } ||
+            !changedPaths.Contains(item.FullName))
+            return;
 
-        Scheme scheme = GetScheme();
-        return new Scheme(scheme)
+        for (int index = Math.Max(0, args.IndexOfModelText + IconPrefixWidth); index < cells.Count; index++)
         {
-            Normal = Highlight(scheme.Normal),
-            Focus = Highlight(scheme.Focus),
-            Active = Highlight(scheme.Active)
-        };
-    }
-
-    private GuiAttribute Highlight(GuiAttribute attribute)
-    {
-        Color background = attribute.Background == Color.None
-            ? App?.Driver?.DefaultAttribute?.Background ?? Color.Black
-            : attribute.Background;
-        Color foreground = SyntaxPalette.IsLight(background) ? DarkAmber : Color.BrightYellow;
-        return attribute with { Foreground = foreground.EnsureContrastAgainst(background) };
+            var cell = cells[index];
+            if (!string.IsNullOrWhiteSpace(cell.Grapheme) && cell.Attribute is { } attribute)
+                cells[index] = cell with
+                {
+                    Attribute = attribute with { Style = attribute.Style | TextStyle.Bold | TextStyle.Underline }
+                };
+        }
     }
 
     private static IEnumerable<FileSystemInfo> ReadChildren(FileSystemInfo item)

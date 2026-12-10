@@ -2,19 +2,22 @@ using Terminal.Gui.Input;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using YATUIDE.Backend.Git;
+using YATUIDE.Components.Themes;
 
 namespace YATUIDE.Components.Commands.GitDiff;
 
 internal sealed class GitPreviewView : FrameView
 {
+    private readonly ThemeSelection themes;
     private readonly ListView text = new() { Width = Dim.Fill(), Height = Dim.Fill() };
     private Task<GitFilePreview>? pending;
     private GitFilePreview? content;
     private string file = "";
     private bool showDiff = true;
 
-    public GitPreviewView()
+    public GitPreviewView(ThemeSelection themes)
     {
+        this.themes = themes;
         Visible = false;
         text.KeyBindings.Add(Key.J, Command.Down);
         text.KeyBindings.Add(Key.K, Command.Up);
@@ -62,7 +65,7 @@ internal sealed class GitPreviewView : FrameView
     {
         Title = $"{(showDiff ? "Diff" : "Arquivo atual")} — {file}";
         var lines = (showDiff ? content?.Diff : content?.Current) ?? [new("Carregando…")];
-        text.Source = new PreviewSource(lines);
+        text.Source = new PreviewSource(lines, themes);
         text.SelectedItem = 0;
     }
 }

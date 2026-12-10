@@ -10,6 +10,7 @@ internal static class TerminalEmulation
         Cols = columns,
         Rows = rows,
         TermName = terminalName,
+        Theme = new ThemeOptions { Foreground = "#C8C8C8", Background = "#000000" },
         KittyGraphicsEnabled = false,
         SixelEnabled = false,
         ITerm2ImagesEnabled = false,
